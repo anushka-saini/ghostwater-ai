@@ -38,3 +38,6 @@ def validate_frame(df, freq="5min"):
         "nan_cells": nan_cells,
         "nan_pct": round(100 * nan_cells / df.size, 3),
     }
+def load_leaks(raw_dir, year):
+    """Leak flow (m3/h) per pipe over time. For labels and scoring only."""
+    return read_scada_file(Path(raw_dir) / f"{year}_Leakages.csv")
