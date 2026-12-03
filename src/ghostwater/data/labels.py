@@ -24,3 +24,12 @@ def leak_events(leaks, thr=0.0, step_min=5):
             }
         )
     return pd.DataFrame(rows)
+
+def effective_start(leaks, min_flow=1.0):
+    """First time each pipe leaks at least min_flow (m3/h). Skips pipes that never do."""
+    first = {}
+    for pipe in leaks.columns:
+        on = leaks[pipe] >= min_flow
+        if on.any():
+            first[pipe] = leaks.index[on][0]
+    return pd.Series(first, dtype="datetime64[ns]")
