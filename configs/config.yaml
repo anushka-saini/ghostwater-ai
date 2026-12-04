@@ -12,3 +12,10 @@ paths:
 sparsity:
   drop_fractions: [0.0, 0.25, 0.5, 0.75]
   drop_seeds: [0, 1, 2, 3, 4]
+
+detector:
+  night_start: 2
+  night_end: 4
+  baseline_days: 28
+  cusum_h: 16.0
+  sensors_needed: 2
