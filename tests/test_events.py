@@ -46,3 +46,10 @@ def test_placebo_is_zero_with_no_alarms():
     starts = pd.Series({"a": day(40), "b": day(80)})
     mean, p95 = placebo_rate(pd.DatetimeIndex([]), starts, D0, day(300), n=20)
     assert mean == 0.0 and p95 == 0.0
+
+def test_summarize_compares_like_with_like():
+    from ghostwater.evaluation.events import summarize
+
+    ev = pd.DataFrame({"detected": [True, True, False, False]})
+    assert summarize(ev, 0.20, 0.30)["beats"] is True
+    assert summarize(ev, 0.40, 0.60)["beats"] is False

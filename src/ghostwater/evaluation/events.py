@@ -60,3 +60,8 @@ def placebo_rate(alarm_days, starts, valid_from, last_day, max_delay=30, n=200, 
         ev, _ = score_events(alarm_days, fs, fe, valid_from, max_delay)
         rates.append(ev["detected"].mean())
     return float(np.mean(rates)), float(np.percentile(rates, 95))
+
+def summarize(ev, chance, p95):
+    """Catch rate vs chance. Everything here is a fraction, never a percent."""
+    rate = float(ev["detected"].mean())
+    return {"rate": rate, "chance": chance, "p95": p95, "beats": rate > p95}
