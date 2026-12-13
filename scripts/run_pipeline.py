@@ -8,12 +8,13 @@ from ghostwater.models.baselines import cusum_count
 from ghostwater.models.detector import detect, sensor_z
 from ghostwater.triage.incidents import group
 from ghostwater.triage.priority import action, confidence, priority
-from ghostwater.triage.severity import extra_night_flow, litres_per_day
+from ghostwater.triage.severity import extra_night_flow
 from ghostwater.utils.config import ROOT, get_path, load_config
 from ghostwater.utils.logging import get_logger
 
 log = get_logger("run_pipeline")
-PLACEHOLDER_REPAIR_COST = 1.0  # PLACEHOLDER: same for every alert, so priority = loss * conf
+PLACEHOLDER_REPAIR_COST = 1.0  # PLACEHOLDER: same for every alert, so priority = score * conf
+SCORE_HIGH = 10000.0 / 24000.0  # m3/h, the same cut as 10,000 L/day, so actions do not change
 GAP_DAYS = 7  # alerts at most this many days apart can be one incident
 MIN_SHARED = 1  # ...if they share at least this many top-3 sensors
 
@@ -42,7 +43,8 @@ def main():
     rows = []
     for day in episode_starts(alarm):
         guess = predict_xy(z.loc[day], xy)
-        loss = litres_per_day(max(extra.loc[day], 0.0)) if pd.notna(extra.loc[day]) else 0.0
+        # m3/h, clipped at zero. A relative ranking signal, not litres lost.
+        score = max(extra.loc[day], 0.0) if pd.notna(extra.loc[day]) else 0.0
         conf = confidence(int(agree.loc[day]))
         rows.append(
             {
@@ -51,10 +53,10 @@ def main():
                 "top3": " ".join(top_sensors(z.loc[day], 3)),
                 "x": guess[0] if guess else None,
                 "y": guess[1] if guess else None,
-                "loss_lpd": loss,
+                "severity_score": score,
                 "confidence": conf,
-                "priority": priority(loss, conf, PLACEHOLDER_REPAIR_COST),
-                "action": action(loss, conf),
+                "priority": priority(score, conf, PLACEHOLDER_REPAIR_COST),
+                "action": action(score, conf, loss_high=SCORE_HIGH),
             }
         )
 

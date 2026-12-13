@@ -8,7 +8,7 @@ from ghostwater.triage.incidents import group
 def alerts(rows):
     """rows: (day of October, top3, loss)"""
     return pd.DataFrame(
-        [{"day": dt.date(2018, 10, d), "top3": t, "loss_lpd": x, "priority": x} for d, t, x in rows]
+        [{"day": dt.date(2018, 10, d), "top3": t, "severity_score": x, "priority": x} for d, t, x in rows]
     )
 
 
@@ -20,7 +20,7 @@ def test_repeats_of_one_leak_become_one_incident():
     assert row["last_day"] == dt.date(2018, 10, 15)
     assert row["n_alerts"] == 3
     assert row["top_sensors"] == "a b c d e"
-    assert row["loss_lpd"] == 30.0
+    assert row["severity_score"] == 30.0
 
 
 def test_gap_too_long_or_no_shared_sensor_splits():

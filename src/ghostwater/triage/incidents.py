@@ -9,9 +9,9 @@ def group(alerts, gap_days=7, min_shared=1):
     share at least min_shared of their top-3 sensors. If several incidents
     qualify it joins the one seen most recently. Otherwise it opens a new one.
 
-    Needs columns day, top3 (space-separated), loss_lpd, priority. Each incident
+    Needs columns day, top3 (space-separated), severity_score, priority. Each incident
     keeps its first and last day, alert count, the union of its top sensors
-    (in order of first appearance), and the highest loss and priority seen.
+    (in order of first appearance), and the highest severity score and priority seen.
     """
     incs = []
     for _, a in alerts.sort_values("day").iterrows():
@@ -25,13 +25,13 @@ def group(alerts, gap_days=7, min_shared=1):
         if fits:
             inc = max(fits, key=lambda i: i["last"])
         else:
-            inc = {"first": day, "n": 0, "sensors": [], "loss": a["loss_lpd"], "pri": a["priority"]}
+            inc = {"first": day, "n": 0, "sensors": [], "score": a["severity_score"], "pri": a["priority"]}
             incs.append(inc)
         inc["last"] = day
         inc["last_top"] = top
         inc["n"] += 1
         inc["sensors"] += [s for s in top if s not in inc["sensors"]]
-        inc["loss"] = max(inc["loss"], a["loss_lpd"])
+        inc["score"] = max(inc["score"], a["severity_score"])
         inc["pri"] = max(inc["pri"], a["priority"])
     return pd.DataFrame(
         [
@@ -40,10 +40,10 @@ def group(alerts, gap_days=7, min_shared=1):
                 "last_day": i["last"].date(),
                 "n_alerts": i["n"],
                 "top_sensors": " ".join(i["sensors"]),
-                "loss_lpd": i["loss"],
+                "severity_score": i["score"],
                 "priority": i["pri"],
             }
             for i in incs
         ],
-        columns=["first_day", "last_day", "n_alerts", "top_sensors", "loss_lpd", "priority"],
+        columns=["first_day", "last_day", "n_alerts", "top_sensors", "severity_score", "priority"],
     )
