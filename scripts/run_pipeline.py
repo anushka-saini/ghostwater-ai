@@ -6,6 +6,7 @@ from ghostwater.evaluation.events import episode_starts
 from ghostwater.localization.locate import predict_xy, top_sensors
 from ghostwater.models.baselines import cusum_count
 from ghostwater.models.detector import detect, sensor_z
+from ghostwater.triage.incidents import group
 from ghostwater.triage.priority import action, confidence, priority
 from ghostwater.triage.severity import extra_night_flow, litres_per_day
 from ghostwater.utils.config import ROOT, get_path, load_config
@@ -13,6 +14,8 @@ from ghostwater.utils.logging import get_logger
 
 log = get_logger("run_pipeline")
 PLACEHOLDER_REPAIR_COST = 1.0  # PLACEHOLDER: same for every alert, so priority = loss * conf
+GAP_DAYS = 7  # alerts at most this many days apart can be one incident
+MIN_SHARED = 1  # ...if they share at least this many top-3 sensors
 
 
 def main():
@@ -56,11 +59,16 @@ def main():
         )
 
     df = pd.DataFrame(rows).sort_values("priority", ascending=False)
-    out = ROOT / "reports" / "alerts_2018.csv"
-    out.parent.mkdir(exist_ok=True)
-    df.to_csv(out, index=False)
-    log.info("alerts: %d", len(df))
-    log.info("top 10 by priority:\n%s", df.head(10).round(1).to_string(index=False))
+    out = ROOT / "reports"
+    out.mkdir(exist_ok=True)
+    df.to_csv(out / "alerts_2018.csv", index=False)
+
+    # Rank incidents by the highest priority among their alerts.
+    inc = group(df, gap_days=GAP_DAYS, min_shared=MIN_SHARED)
+    inc = inc.sort_values("priority", ascending=False)
+    inc.to_csv(out / "incidents_2018.csv", index=False)
+    log.info("alerts: %d, incidents: %d", len(df), len(inc))
+    log.info("top 10 incidents by priority:\n%s", inc.head(10).round(1).to_string(index=False))
 
 
 if __name__ == "__main__":
