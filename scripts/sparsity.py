@@ -1,11 +1,12 @@
+import argparse
+
 import numpy as np
 import pandas as pd
 
 from ghostwater.data.labels import effective_start, leak_events
 from ghostwater.data.loader import load_leaks, load_year
-from ghostwater.evaluation.budget import alarm_counts, pick_h
-from ghostwater.evaluation.events import episode_starts, placebo_rate, score_events
-from ghostwater.models.baselines import cusum_count
+from ghostwater.evaluation.budget import matched_alarms
+from ghostwater.evaluation.events import placebo_rate, score_events
 from ghostwater.models.detector import sensor_z
 from ghostwater.utils.config import ROOT, get_path, load_config
 from ghostwater.utils.logging import get_logger
@@ -17,6 +18,10 @@ HS = [x / 2 for x in range(2, 81)]  # CUSUM thresholds searched: 1.0 to 40.0
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--budget", type=int, default=30, help="alarm episodes per year to match")
+    target = ap.parse_args().budget
+
     cfg = load_config()
     det = cfg["detector"]
     need, h0 = det["sensors_needed"], det["cusum_h"]
@@ -31,8 +36,7 @@ def main():
 
     z_full = z_of(list(pres.columns))
     valid_from, last_day = z_full.dropna(how="all").index[0], z_full.index[-1]
-    target = len(episode_starts(cusum_count(z_full, h=h0) >= need))
-    log.info("full-sensor alarm budget: %d episodes at h=%.1f, need=%d", target, h0, need)
+    log.info("target alarm budget: %d episodes, need=%d", target, need)
 
     rows = []
     for frac in cfg["sparsity"]["drop_fractions"]:
@@ -40,9 +44,7 @@ def main():
         for seed in seeds[:1] if frac == 0 else seeds:
             n_keep = round(pres.shape[1] * (1 - frac))
             keep = np.random.default_rng(seed).choice(pres.columns, n_keep, replace=False)
-            z = z_of(list(keep))
-            h = pick_h(alarm_counts(z, HS, need), target, h0)
-            days = episode_starts(cusum_count(z, h=h) >= need)
+            h, days = matched_alarms(z_of(list(keep)), target, HS, h0, need)
             ev, _ = score_events(days, starts, ends, valid_from, max_delay=WIN)
             rate, p95 = placebo_rate(days, starts, valid_from, last_day, max_delay=WIN)
             rows.append(
@@ -61,7 +63,7 @@ def main():
             )
 
     df = pd.DataFrame(rows)
-    out = ROOT / "reports" / "sparsity.csv"
+    out = ROOT / "reports" / f"sparsity_{target}.csv"
     out.parent.mkdir(exist_ok=True)
     df.to_csv(out, index=False)
     log.info(
@@ -81,7 +83,7 @@ def main():
         max_caught=("caught", "max"),
         mean_chance=("chance", "mean"),
     )
-    log.info("by fraction dropped, at a matched alarm budget:\n%s", g.round(2).to_string())
+    log.info("by fraction dropped, at %d alarms:\n%s", target, g.round(2).to_string())
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from ghostwater.evaluation.budget import alarm_counts, pick_h
+from ghostwater.evaluation.budget import alarm_counts, matched_alarms, pick_h
 
 
 def test_pick_h_takes_the_closest_count():
@@ -20,3 +20,12 @@ def test_alarm_counts_fall_as_h_rises():
     counts = alarm_counts(z, [2.0, 5.0, 50.0], need=2)
     assert counts[2.0] >= counts[5.0] >= 1
     assert counts[50.0] == 0
+
+
+def test_matched_alarms_returns_the_days_for_the_chosen_h():
+    idx = pd.date_range("2018-01-01", periods=20, freq="D")
+    z = pd.DataFrame({"a": 0.0, "b": 0.0}, index=idx)
+    z.iloc[10:13] = -4.0
+    h, days = matched_alarms(z, target=0, hs=[2.0, 50.0], h0=2.0, need=2)
+    assert h == 50.0
+    assert len(days) == 0
