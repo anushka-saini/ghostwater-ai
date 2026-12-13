@@ -7,14 +7,21 @@ def confidence(n_sensors, full=5):
     return min(max(n_sensors, 0) / full, 1.0)
 
 
-def priority(loss_lpd, conf, cost):
-    """Rank score: litres lost per day * confidence / repair cost."""
+def priority(score, conf, cost):
+    """Rank score: severity score * confidence / repair cost.
+
+    Only orders alerts against each other. Not a volume of water, and not
+    money saved.
+    """
     if cost <= 0:
         raise ValueError("cost must be positive")
-    return loss_lpd * conf / cost
+    return score * conf / cost
 
 
-def action(loss_lpd, conf, loss_high=10000.0, conf_high=0.6):
-    """'dispatch' if loss and confidence are both high, 'inspect' if one is."""
-    n = int(loss_lpd >= loss_high) + int(conf >= conf_high)
+def action(score, conf, loss_high=10000.0, conf_high=0.6):
+    """'dispatch' if severity score and confidence are both high, 'inspect' if one is.
+
+    loss_high is in the same units as score; callers should pass their own.
+    """
+    n = int(score >= loss_high) + int(conf >= conf_high)
     return ["watch", "inspect", "dispatch"][n]
