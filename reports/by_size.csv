@@ -1,0 +1,5 @@
+year,h,alarms,size,leaks,median_peak,caught,recall,chance,p95,beats
+2018,16.0,30,large,8,27.26,6,0.75,0.456,0.75,False
+2018,16.0,30,small,5,6.91,3,0.6,0.474,0.8,False
+2019,6.0,32,large,3,21.95,1,0.333,0.522,1.0,False
+2019,6.0,32,small,14,10.93,6,0.429,0.461,0.643,False
