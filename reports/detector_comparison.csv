@@ -1,0 +1,5 @@
+budget,detector,h,alarms,caught,scored,large,small,chance,p95,beats
+30,z-score,16.0,30,9,13,6/8,3/5,0.444,0.615,True
+30,metres,0.07943282347242818,31,6,13,4/8,2/5,0.453,0.615,False
+15,z-score,31.5,15,5,13,5/8,0/5,0.216,0.385,False
+15,metres,1.2589254117941675,16,3,13,1/8,2/5,0.26,0.388,False
