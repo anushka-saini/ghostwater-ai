@@ -1,4 +1,9 @@
-from ghostwater.data.leakdb import label_events, leak_fraction
+from ghostwater.data.leakdb import (
+    label_events,
+    leak_fraction,
+    load_scenario,
+    save_scenario,
+)
 
 
 def test_no_leak_gives_no_events():
@@ -35,3 +40,21 @@ def test_step_size_sets_hours():
 def test_fraction_matches_hand_count():
     assert leak_fraction([0, 1, 1, 0, 0, 1, 1, 1, 0, 0]) == 0.5
     assert leak_fraction([0, 0, 0]) == 0.0
+
+
+def test_saved_scenario_reads_back_the_same(tmp_path):
+    y = [0, 1, 1, 0, 0, 1, 1, 1, 0]
+    path = tmp_path / "s.npz"
+    save_scenario(path, y, sensors=24)
+    y2, ev, sensors = load_scenario(path)
+    assert list(y2) == y
+    assert sensors == 24
+    assert ev.equals(label_events(y))
+
+
+def test_saved_scenario_without_leaks(tmp_path):
+    path = tmp_path / "s.npz"
+    save_scenario(path, [0, 0, 0], sensors=3)
+    y2, ev, _ = load_scenario(path)
+    assert list(y2) == [0, 0, 0]
+    assert len(ev) == 0
